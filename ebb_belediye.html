@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Şeffaf KENT — EBB Kurum Yönetim Uygulaması</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-outer: #eef1f5;
+      --bg-app: #ffffff;
+      --primary: #183b7a;
+      --primary-soft: #eef3fb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --green: #15803d;
+      --amber: #b45309;
+      --danger: #b91c1c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px 10px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mobile-shell {
+      width: 100%;
+      max-width: 440px;
+      height: 840px;
+      max-height: 94vh;
+      background: var(--bg-app);
+      border-radius: 34px;
+      border: 6px solid #1e293b;
+      box-shadow: 0 22px 52px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 22px 5px 22px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand-title { font-size: 14px; font-weight: 800; color: var(--text-main); }
+
+    .btn-reset {
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-family: "Inter", sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .screen-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title { font-size: 13.5px; font-weight: 700; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card.selected { border-color: var(--primary); background: #fafcff; }
+
+    .field-label { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 3px; display: block; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: "Inter", sans-serif;
+      font-size: 12px;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+    }
+
+    .textarea { min-height: 66px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-family: "Inter", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .pill-blue { background: var(--primary-soft); color: var(--primary); }
+    .pill-green { background: #dcfce7; color: var(--green); }
+    .pill-amber { background: #fef3c7; color: var(--amber); }
+
+    /* Sabit Alt Navigasyon Çubuğu */
+    .bottom-nav {
+      height: 66px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px 6px 8px 6px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .bnav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-family: "Inter", sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .bnav-icon-wrap { padding: 4px 10px; border-radius: 999px; display: grid; place-items: center; }
+    .bnav-btn.active { color: var(--primary); }
+    .bnav-btn.active .bnav-icon-wrap { background: var(--primary-soft); }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-shell">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>EBB KURUM</span>
+    </div>
+
+    <header class="app-header">
+      <span class="brand-title">Şeffaf KENT • EBB</span>
+      <button class="btn-reset" onclick="resetSimulationData()">Verileri Sıfırla</button>
+    </header>
+
+    <main class="screen-body" id="muniBody"></main>
+
+    <!-- Sabit Alt Menü -->
+    <nav class="bottom-nav">
+      <button class="bnav-btn active" data-mtab="inbox" onclick="setMuniTab('inbox')">
+        <span class="bnav-icon-wrap">📥</span>
+        <span>Talepler</span>
+      </button>
+      <button class="bnav-btn" data-mtab="works" onclick="setMuniTab('works')">
+        <span class="bnav-icon-wrap">🏗️</span>
+        <span>Çalışma</span>
+      </button>
+      <button class="bnav-btn" data-mtab="polls" onclick="setMuniTab('polls')">
+        <span class="bnav-icon-wrap">📊</span>
+        <span>Bütçe/Anket</span>
+      </button>
+      <button class="bnav-btn" data-mtab="members" onclick="setMuniTab('members')">
+        <span class="bnav-icon-wrap">🏛️</span>
+        <span>Meclis/Kayıt</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    /* =========================================================
+       SUPABASE AYARLARI (vatandas.html ile aynı olmalı)
+    ========================================================== */
+    const SUPABASE_CONFIG = {
+      url: "https://recekxjqgfhfqfkqvqjt.supabase.co",
+      anonKey: "sb_publishable_9jfW3ZyXntcLVcV1ycYHhG_v-9agaaU"
+    };
+
+    const LOCAL_DB_KEY = "seffaf_kent_ebb_sim_v1";
+
+    let sbClient = null;
+    if (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && window.supabase) {
+      sbClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+    }
+
+    const EBB_DEPARTMENTS = [
+      "Rehberlik ve Teftiş Kurulu Başkanlığı",
+      "İç Denetçiler",
+      "I. Hukuk Müşavirliği",
+      "İnsan Kaynakları ve Eğitim Dairesi Başkanlığı",
+      "Park ve Bahçeler Dairesi Başkanlığı",
+      "Basın Yayın ve Halkla İlişkiler Dairesi Başkanlığı",
+      "Satınalma Dairesi Başkanlığı",
+      "Mali Hizmetler Dairesi Başkanlığı",
+      "Veteriner İşleri Dairesi Başkanlığı",
+      "İmar ve Şehircilik Dairesi Başkanlığı",
+      "Kültür, Sanat ve Sosyal İşler Dairesi Başkanlığı",
+      "Sosyal Hizmetler Dairesi Başkanlığı",
+      "Yazı İşleri ve Kararlar Dairesi Başkanlığı",
+      "Gençlik ve Spor Hizmetleri Dairesi Başkanlığı",
+      "Strateji Geliştirme Dairesi Başkanlığı",
+      "Destek Hizmetleri Dairesi Başkanlığı",
+      "Zabıta Dairesi Başkanlığı",
+      "Emlak ve İstimlak Dairesi Başkanlığı",
+      "Makine İkmal Bakım ve Onarım Dairesi Başkanlığı",
+      "Yol Yapım Bakım ve Onarım Dairesi Başkanlığı",
+      "Ulaşım Dairesi Başkanlığı",
+      "İklim Değişikliği ve Sıfır Atık Dairesi Başkanlığı",
+      "Tarımsal Hizmetler Dairesi Başkanlığı",
+      "Kent Tarihi, Tanıtım ve Turizm Dairesi Başkanlığı",
+      "Kentsel Dönüşüm Dairesi Başkanlığı",
+      "Fen İşleri Dairesi Başkanlığı",
+      "Çevre Koruma ve Kontrol Dairesi Başkanlığı",
+      "İtfaiye Dairesi Başkanlığı",
+      "Afet İşleri ve Risk Yönetimi Dairesi Başkanlığı",
+      "Bilgi İşlem Dairesi Başkanlığı"
+    ];
+
+    function getEmptySimulationState() {
+      return {
+        citizens: [],
+        tickets: [],
+        works: [],
+        polls: [],
+        council_items: [
+          {
+            id: "m_1",
+            decision_no: "2026/201",
+            title: "Öğrenci ve Tam ESTRAM Kart Tarifelerinin Güncellenmesi",
+            status: "Oy Birliği ile Kabul",
+            summary: "Üniversite ve lise öğrencilerine yönelik aylık abonman destek oranının artırılması kabul edildi."
+          },
+          {
+            id: "m_2",
+            decision_no: "2026/202",
+            title: "Odunpazarı ve Tepebaşı Mahallelerinde Katılımcı Bütçe Pilotu",
+            status: "Oy Birliği ile Kabul",
+            summary: "Mahalle sakinlerinin bütçe önceliklerini doğrudan oylayabileceği dijital katılım mekanizması onaylandı."
+          },
+          {
+            id: "m_3",
+            decision_no: "2026/203",
+            title: "Kırsal İlçelerde Tarımsal Sulama ve Fide Destek Programı",
+            status: "Komisyona Havale",
+            summary: "Alpu, Mihalgazi, Sarıcakaya ve Seyitgazi üreticilerine yönelik destek esasları Tarım Komisyonuna sevk edildi."
+          },
+          {
+            id: "m_4",
+            decision_no: "2026/204",
+            title: "Porsuk Çayı ve Yeşil Alanlarda Sıfır Atık & Temizlik Denetimi",
+            status: "Oy Çokluğu ile Kabul",
+            summary: "Çevre Koruma ve İklim Değişikliği dairelerince ortak saha denetim takvimi oluşturuldu."
+          },
+          {
+            id: "m_5",
+            decision_no: "2026/205",
+            title: "Yaşlı ve Engelli Vatandaşlara Evde Destek ve Ulaşım Hattı",
+            status: "Oy Birliği ile Kabul",
+            summary: "Sosyal Hizmetler Dairesi bünyesinde randevulu ulaşım ve ev bakım desteğinin genişletilmesi kararlaştırıldı."
+          }
+        ]
+      };
+    }
+
+    function readLocalDb() {
+      try {
+        const raw = localStorage.getItem(LOCAL_DB_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const init = getEmptySimulationState();
+      localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(init));
+      return init;
+    }
+
+    function writeLocalDb(db) {
+      localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));
+    }
+
+    let dbState = readLocalDb();
+    let activeTab = "inbox";
+    let selectedTicketId = null;
+
+    async function syncFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const [citRes, ticRes, wrkRes, polRes, couRes] = await Promise.all([
+          sbClient.from("citizens").select("*").order("created_at", { ascending: false }),
+          sbClient.from("tickets").select("*").order("created_at", { ascending: false }),
+          sbClient.from("works").select("*").order("created_at", { ascending: false }),
+          sbClient.from("polls").select("*").order("created_at", { ascending: false }),
+          sbClient.from("council_items").select("*").order("created_at", { ascending: false })
+        ]);
+
+        if (!citRes.error && !ticRes.error && !wrkRes.error && !polRes.error && !couRes.error) {
+          dbState = {
+            citizens: citRes.data || [],
+            tickets: ticRes.data || [],
+            works: wrkRes.data || [],
+            polls: polRes.data || [],
+            council_items: couRes.data || []
+          };
+          writeLocalDb(dbState);
+          renderMuni();
+        }
+      } catch (e) {}
+    }
+
+    async function resetSimulationData() {
+      if (!confirm("Tüm vatandaş kayıtları, talepler, çalışmalar ve anketler sıfırlansın mı?")) return;
+      dbState = getEmptySimulationState();
+      writeLocalDb(dbState);
+      selectedTicketId = null;
+
+      if (sbClient) {
+        await Promise.all([
+          sbClient.from("citizens").delete().neq("id", ""),
+          sbClient.from("tickets").delete().neq("id", ""),
+          sbClient.from("works").delete().neq("id", ""),
+          sbClient.from("polls").delete().neq("id", ""),
+          sbClient.from("council_items").delete().neq("id", ""),
+          sbClient.from("council_items").insert(dbState.council_items)
+        ]);
+      }
+
+      renderMuni();
+      showToast("Simülasyon verileri sıfırlandı.");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBox");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function deptSelectOptions(selected) {
+      return EBB_DEPARTMENTS.map(
+        (d) => `<option value="${escapeHtml(d)}" ${d === selected ? "selected" : ""}>${escapeHtml(d)}</option>`
+      ).join("");
+    }
+
+    function setMuniTab(tab) {
+      activeTab = tab;
+      syncFromSupabase();
+      renderMuni();
+    }
+
+    async function saveTicketReply() {
+      const ticket = dbState.tickets.find((t) => t.id === selectedTicketId);
+      if (!ticket) return;
+
+      const dept = document.getElementById("mDept").value;
+      const status = document.getElementById("mStatus").value;
+      const reply = document.getElementById("mReply").value.trim();
+      const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+      ticket.messages = ticket.messages || [];
+      if (ticket.department !== dept && !reply) {
+        ticket.messages.push({ sender: "ebb", text: `Talebiniz ${dept} birimine yönlendirildi.`, time });
+      }
+      if (reply) {
+        ticket.messages.push({ sender: "ebb", text: `[${dept}] ${reply}`, time });
+      }
+
+      ticket.department = dept;
+      ticket.status = status;
+      writeLocalDb(dbState);
+
+      if (sbClient) {
+        await sbClient.from("tickets").update({
+          department: ticket.department,
+          status: ticket.status,
+          messages: ticket.messages
+        }).eq("id", ticket.id);
+      }
+
+      renderMuni();
+      showToast(`${ticket.code} güncellendi.`);
+    }
+
+    async function publishWork() {
+      const title = document.getElementById("wTitle").value.trim();
+      const work_time = document.getElementById("wTime").value.trim();
+      const location = document.getElementById("wLocation").value.trim();
+      const description = document.getElementById("wDesc").value.trim();
+      const stage = document.getElementById("wStage").value;
+
+      if (!title || !description) {
+        showToast("Lütfen çalışma başlığı ve açıklamasını girin.");
+        return;
+      }
+
+      const workItem = {
+        id: `wrk_${Date.now()}`,
+        title,
+        work_time: work_time || new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
+        location: location || "Eskişehir Merkez",
+        description,
+        dept: "Eskişehir Büyükşehir Belediyesi",
+        stage,
+        x: 24 + Math.floor(Math.random() * 54),
+        y: 26 + Math.floor(Math.random() * 48)
+      };
+
+      dbState.works.unshift(workItem);
+      writeLocalDb(dbState);
+
+      if (sbClient) {
+        await sbClient.from("works").insert(workItem);
+      }
+
+      renderMuni();
+      showToast("Çalışma gönderisi yayınlandı.");
+    }
+
+    async function createPoll() {
+      const poll_type = document.getElementById("pType").value;
+      const title = document.getElementById("pTitle").value.trim();
+      const description = document.getElementById("pDesc").value.trim();
+      const opts = [
+        document.getElementById("pOpt1").value.trim(),
+        document.getElementById("pOpt2").value.trim(),
+        document.getElementById("pOpt3").value.trim()
+      ].filter(Boolean).map((label) => ({ label, votes: 0 }));
+
+      if (!title || opts.length < 2) {
+        showToast("Başlık ve en az 2 seçenek girin.");
+        return;
+      }
+
+      const pollItem = {
+        id: `pol_${Date.now()}`,
+        poll_type,
+        title,
+        description,
+        options: opts
+      };
+
+      dbState.polls.unshift(pollItem);
+      writeLocalDb(dbState);
+
+      if (sbClient) {
+        await sbClient.from("polls").insert(pollItem);
+      }
+
+      renderMuni();
+      showToast(`${poll_type} yayınlandı.`);
+    }
+
+    async function addCouncilItem() {
+      const decision_no = document.getElementById("cNo").value.trim() || `2026/${206 + dbState.council_items.length}`;
+      const status = document.getElementById("cStatus").value;
+      const title = document.getElementById("cTitle").value.trim();
+      const summary = document.getElementById("cSummary").value.trim();
+
+      if (!title || !summary) {
+        showToast("Meclis konusu başlığı ve özetini girin.");
+        return;
+      }
+
+      const item = {
+        id: `cou_${Date.now()}`,
+        decision_no,
+        title,
+        status,
+        summary
+      };
+
+      dbState.council_items.unshift(item);
+      writeLocalDb(dbState);
+
+      if (sbClient) {
+        await sbClient.from("council_items").insert(item);
+      }
+
+      renderMuni();
+      showToast("Meclis konusu eklendi.");
+    }
+
+    function renderMuni() {
+      document.querySelectorAll(".bnav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mtab === activeTab);
+      });
+
+      const body = document.getElementById("muniBody");
+
+      if (activeTab === "inbox") {
+        if (!selectedTicketId && dbState.tickets.length > 0) {
+          selectedTicketId = dbState.tickets[0].id;
+        }
+        const selected = dbState.tickets.find((t) => t.id === selectedTicketId);
+
+        body.innerHTML = `
+          <span class="section-title">Vatandaş Soru / Şikayet / Önerileri (${dbState.tickets.length})</span>
+          ${dbState.tickets.length === 0
+            ? `<div class="card" style="font-size:12px; color:var(--text-muted);">Henüz vatandaş talebi gelmedi.</div>`
+            : dbState.tickets.map((t) => `
+              <div class="card ${selected && t.id === selected.id ? "selected" : ""}" style="cursor:pointer;" onclick="selectedTicketId='${t.id}'; renderMuni();">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="pill pill-blue">${escapeHtml(t.code)} • ${escapeHtml(t.citizen_name)}</span>
+                  <span class="pill ${t.status.includes("Çözüldü") ? "pill-green" : "pill-amber"}">${escapeHtml(t.status)}</span>
+                </div>
+                <div style="font-size:11px; font-weight:600; color:var(--primary);">${escapeHtml(t.department)}</div>
+                <p style="font-size:12px; line-height:1.4;">${escapeHtml(t.text)}</p>
+                <span style="font-size:10.5px; color:var(--text-muted);">📍 ${escapeHtml(t.district)} • 🕒 ${escapeHtml(t.time_str || "")}</span>
+              </div>
+            `).join("")
+          }
+
+          ${selected ? `
+            <div class="card" style="border-color:var(--primary);">
+              <strong style="font-size:12.5px; color:var(--primary);">Kayıt İşlemi (${escapeHtml(selected.code)})</strong>
+              <div>
+                <label class="field-label">Daire Başkanlığına Yönlendir</label>
+                <select class="select" id="mDept">${deptSelectOptions(selected.department)}</select>
+              </div>
+              <div>
+                <label class="field-label">Durum</label>
+                <select class="select" id="mStatus">
+                  <option value="Yeni Kayıt" ${selected.status === "Yeni Kayıt" ? "selected" : ""}>Yeni Kayıt</option>
+                  <option value="İnceleniyor" ${selected.status === "İnceleniyor" ? "selected" : ""}>İnceleniyor</option>
+                  <option value="Saha Ekibi Yönlendirildi" ${selected.status === "Saha Ekibi Yönlendirildi" ? "selected" : ""}>Saha Ekibi Yönlendirildi</option>
+                  <option value="Çözüldü" ${selected.status === "Çözüldü" ? "selected" : ""}>Çözüldü</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Vatandaşa Cevap</label>
+                <textarea class="textarea" id="mReply" placeholder="Vatandaşa gönderilecek yanıtı yazın..."></textarea>
+              </div>
+              <button class="btn-primary" onclick="saveTicketReply()">Kaydet ve Cevap Gönder</button>
+            </div>
+          ` : ""}
+        `;
+      }
+
+      else if (activeTab === "works") {
+        body.innerHTML = `
+          <span class="section-title">Çalışma Gönderisi Yayınla</span>
+          <div class="card">
+            <div>
+              <label class="field-label">Çalışma Başlığı</label>
+              <input class="input" id="wTitle" placeholder="Örn: Yol Asfaltlama ve Kaldırım Düzenleme" />
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="field-label">Saat Bilgisi</label>
+                <input class="input" id="wTime" placeholder="Örn: 14:30" />
+              </div>
+              <div>
+                <label class="field-label">Durum</label>
+                <select class="select" id="wStage">
+                  <option value="sahada">Sahada</option>
+                  <option value="planli">Planlı</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">Yer Bilgisi</label>
+              <input class="input" id="wLocation" placeholder="Örn: Odunpazarı / Vişnelik Mah." />
+            </div>
+            <div>
+              <label class="field-label">Açıklama</label>
+              <textarea class="textarea" id="wDesc" placeholder="Yapılan çalışmanın detayını yazın..."></textarea>
+            </div>
+            <button class="btn-primary" onclick="publishWork()">Çalışmayı Yayınla</button>
+          </div>
+        `;
+      }
+
+      else if (activeTab === "polls") {
+        body.innerHTML = `
+          <span class="section-title">Katılımcı Bütçe &amp; Anket Yayınla</span>
+          <div class="card">
+            <div>
+              <label class="field-label">Tür</label>
+              <select class="select" id="pType">
+                <option value="Katılımcı Bütçe">Katılımcı Bütçe</option>
+                <option value="Anket">Anket</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Başlık</label>
+              <input class="input" id="pTitle" placeholder="Örn: Mahalle Yatırım Önceliği" />
+            </div>
+            <div>
+              <label class="field-label">Açıklama</label>
+              <input class="input" id="pDesc" placeholder="Kısa açıklama yazın..." />
+            </div>
+            <div>
+              <label class="field-label">1. Seçenek</label>
+              <input class="input" id="pOpt1" placeholder="Seçenek 1" />
+            </div>
+            <div>
+              <label class="field-label">2. Seçenek</label>
+              <input class="input" id="pOpt2" placeholder="Seçenek 2" />
+            </div>
+            <div>
+              <label class="field-label">3. Seçenek (Opsiyonel)</label>
+              <input class="input" id="pOpt3" placeholder="Seçenek 3" />
+            </div>
+            <button class="btn-primary" onclick="createPoll()">Yayınla</button>
+          </div>
+        `;
+      }
+
+      else if (activeTab === "members") {
+        body.innerHTML = `
+          <span class="section-title">Kayıtlı Vatandaşlar (${dbState.citizens.length})</span>
+          <div class="card">
+            ${dbState.citizens.length === 0
+              ? `<span style="font-size:12px; color:var(--text-muted);">Henüz kayıt olan vatandaş bulunmuyor.</span>`
+              : dbState.citizens.map((c) => `
+                <div style="border-bottom:1px solid #f1f5f9; padding-bottom:6px; font-size:11.5px;">
+                  <strong>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</strong> • ${escapeHtml(c.phone || "")}<br/>
+                  <span style="color:var(--text-muted);">${escapeHtml(c.city)} / ${escapeHtml(c.district)} / ${escapeHtml(c.neighborhood)}</span>
+                </div>
+              `).join("")
+            }
+          </div>
+
+          <span class="section-title">Meclis Konusu Ekle (${dbState.council_items.length})</span>
+          <div class="card">
+            <div class="grid-2">
+              <div>
+                <label class="field-label">Karar No</label>
+                <input class="input" id="cNo" placeholder="2026/206" />
+              </div>
+              <div>
+                <label class="field-label">Durum</label>
+                <select class="select" id="cStatus">
+                  <option value="Oy Birliği ile Kabul">Oy Birliği ile Kabul</option>
+                  <option value="Oy Çokluğu ile Kabul">Oy Çokluğu ile Kabul</option>
+                  <option value="Komisyona Havale">Komisyona Havale</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">Meclis Konusu Başlığı</label>
+              <input class="input" id="cTitle" placeholder="Başlık girin..." />
+            </div>
+            <div>
+              <label class="field-label">Özet</label>
+              <textarea class="textarea" id="cSummary" placeholder="Vatandaş için kısa özet..."></textarea>
+            </div>
+            <button class="btn-primary" onclick="addCouncilItem()">Meclis Konusunu Kaydet</button>
+          </div>
+        `;
+      }
+    }
+
+    renderMuni();
+    syncFromSupabase();
+    setInterval(syncFromSupabase, 4000);
+  </script>
+</body>
+</html>
