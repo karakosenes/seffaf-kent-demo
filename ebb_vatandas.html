@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Şeffaf Kent — Vatandaş Uygulaması</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --primary: #0f3d6e;
+      --accent: #0d9488;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --ok: #047857;
+      --err: #b91c1c;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .topbar-title { font-size: 16px; font-weight: 700; }
+    .topbar-sub { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 { margin: 0 0 8px 0; font-size: 17px; }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea { min-height: 110px; resize: vertical; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 460px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      margin-top: 8px;
+    }
+    .btn-small {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eef2ff;
+      color: var(--primary);
+    }
+
+    .code-badge {
+      background: #ecfeff;
+      color: #0f766e;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .item-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-top: 10px;
+      background: #fafafa;
+    }
+
+    .reply-box {
+      background: #f0fdf4;
+      border-left: 3px solid var(--ok);
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .alert {
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    .alert-ok { background: #ecfdf5; color: var(--ok); border: 1px solid #a7f3d0; }
+    .alert-err { background: #fef2f2; color: var(--err); border: 1px solid #fecaca; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .hidden { display: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">Örnek Belediye — Vatandaş Ekranı</div>
+  <div class="topbar-sub">Şikayet, Öneri ve Soru Bildirimi</div>
+</header>
+
+<main class="container">
+  <div class="card" id="loginCard">
+    <h2>Giriş Yap</h2>
+    <p class="muted">Bildirim göndermek için bilgilerinizi doldurun.</p>
+
+    <div class="grid-2">
+      <div>
+        <label class="label">İsim</label>
+        <input id="firstName" placeholder="Örn: Ahmet" />
+      </div>
+      <div>
+        <label class="label">Soyisim</label>
+        <input id="lastName" placeholder="Örn: Yılmaz" />
+      </div>
+    </div>
+
+    <label class="label">Şehir</label>
+    <input id="city" placeholder="Örn: Eskişehir" />
+
+    <div class="grid-2">
+      <div>
+        <label class="label">İlçe</label>
+        <input id="district" placeholder="Örn: Odunpazarı" />
+      </div>
+      <div>
+        <label class="label">Mahalle</label>
+        <input id="neighborhood" placeholder="Örn: Vişnelik" />
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="registerAndEnter()">Devam Et</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <div id="appArea" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <strong id="userNameText"></strong>
+          <div class="muted" id="userAddressText"></div>
+        </div>
+        <button class="btn btn-outline btn-small" onclick="logoutUser()">Çıkış</button>
+      </div>
+    </div>
+
+    <div id="tabBildir" class="card">
+      <h2>Yeni Bildirim</h2>
+
+      <label class="label">Konu Türü</label>
+      <select id="category">
+        <option value="sikayet">Şikayet</option>
+        <option value="oneri">Öneri</option>
+        <option value="soru">Soru</option>
+      </select>
+
+      <label class="label">Mesajınız</label>
+      <textarea id="message" placeholder="Şikayet, öneri veya sorunuzu yazın..."></textarea>
+
+      <button class="btn btn-accent" onclick="sendSubmission()">Gönder</button>
+      <div id="submitResult"></div>
+    </div>
+
+    <div id="tabGecmis" class="card hidden">
+      <h2>Bildirimlerim</h2>
+      <button class="btn btn-outline btn-small" onclick="loadMySubmissions()">Yenile</button>
+      <div id="mySubmissionsList"></div>
+    </div>
+  </div>
+</main>
+
+<nav class="bottom-nav hidden" id="bottomNav">
+  <button class="nav-btn active" id="navBildir" onclick="switchTab('bildir')">Bildirim Yaz</button>
+  <button class="nav-btn" id="navGecmis" onclick="switchTab('gecmis')">Bildirimlerim</button>
+</nav>
+
+<script>
+  const SUPABASE_URL = "https://ezkmimwxpgivhxuvfmcv.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_XweHBZLTmBx7HFgYnIKLRA_xh-EnyCG";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const BASIN_YAYIN_NAME = "Basın Yayın ve Halkla İlişkiler";
+  let currentUser = null;
+
+  function init() {
+    const saved = localStorage.getItem("seffaf_vatandas_user");
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      showApp();
+    }
+  }
+
+  async function registerAndEnter() {
+    const first_name = document.getElementById("firstName").value.trim();
+    const last_name = document.getElementById("lastName").value.trim();
+    const city = document.getElementById("city").value.trim();
+    const district = document.getElementById("district").value.trim();
+    const neighborhood = document.getElementById("neighborhood").value.trim();
+    const msgEl = document.getElementById("loginMsg");
+
+    if (!first_name || !last_name || !city || !district || !neighborhood) {
+      msgEl.innerHTML = `<div class="alert alert-err">Lütfen tüm alanları doldurun.</div>`;
+      return;
+    }
+
+    const { data, error } = await sb
+      .from("citizens")
+      .insert([{ first_name, last_name, city, district, neighborhood }])
+      .select()
+      .single();
+
+    if (error) {
+      msgEl.innerHTML = `<div class="alert alert-err">Kayıt hatası: ${error.message}</div>`;
+      return;
+    }
+
+    currentUser = data;
+    localStorage.setItem("seffaf_vatandas_user", JSON.stringify(data));
+    showApp();
+  }
+
+  function logoutUser() {
+    currentUser = null;
+    localStorage.removeItem("seffaf_vatandas_user");
+    document.getElementById("appArea").classList.add("hidden");
+    document.getElementById("bottomNav").classList.add("hidden");
+    document.getElementById("loginCard").classList.remove("hidden");
+  }
+
+  function showApp() {
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("appArea").classList.remove("hidden");
+    document.getElementById("bottomNav").classList.remove("hidden");
+    document.getElementById("userNameText").textContent = `${currentUser.first_name} ${currentUser.last_name}`;
+    document.getElementById("userAddressText").textContent =
+      `${currentUser.city} / ${currentUser.district} — ${currentUser.neighborhood}`;
+    loadMySubmissions();
+  }
+
+  function switchTab(tab) {
+    document.getElementById("tabBildir").classList.toggle("hidden", tab !== "bildir");
+    document.getElementById("tabGecmis").classList.toggle("hidden", tab !== "gecmis");
+    document.getElementById("navBildir").classList.toggle("active", tab === "bildir");
+    document.getElementById("navGecmis").classList.toggle("active", tab === "gecmis");
+    if (tab === "gecmis") loadMySubmissions();
+  }
+
+  function getAutoReply(category) {
+    if (category === "sikayet") return "Şikayetiniz alınmıştır.";
+    if (category === "oneri") return "Önerileriniz için teşekkür ederiz.";
+    return "Sorunuzu ilgili birime ilettik kısa süre içinde bilgi verilecektir.";
+  }
+
+  function normalizeText(str) {
+    return (str || "").toLowerCase().replaceAll("ı", "i").replaceAll("İ", "i");
+  }
+
+  function findDepartment(message, departments) {
+    const clean = normalizeText(message);
+    let bestDept = null;
+    let bestScore = 0;
+
+    for (const d of departments) {
+      const keywords = (d.keywords || "")
+        .split(",")
+        .map(k => normalizeText(k.trim()))
+        .filter(Boolean);
+
+      let score = 0;
+      for (const kw of keywords) {
+        if (clean.includes(kw)) score += 1;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestDept = d.name;
+      }
+    }
+    return bestScore > 0 ? bestDept : null;
+  }
+
+  async function nextCode() {
+    const { data } = await sb
+      .from("submissions")
+      .select("ticket_number")
+      .order("ticket_number", { ascending: false })
+      .limit(1);
+
+    const num = data && data.length > 0 ? Number(data[0].ticket_number) + 1 : 1;
+    return { num, code: "BLD " + String(num).padStart(4, "0") };
+  }
+
+  async function sendSubmission() {
+    const category = document.getElementById("category").value;
+    const message = document.getElementById("message").value.trim();
+    const resEl = document.getElementById("submitResult");
+
+    if (!message) {
+      resEl.innerHTML = `<div class="alert alert-err">Lütfen bir mesaj yazın.</div>`;
+      return;
+    }
+
+    const { data: departments } = await sb.from("departments").select("*");
+    const hasDepartments = departments && departments.length > 0;
+
+    let assignedDepartment = BASIN_YAYIN_NAME;
+    let routingNote = "Birim bulunmadığı için Basın Yayın ve Halkla İlişkiler'e yönlendirildi.";
+
+    if (category === "sikayet") {
+      const { data: oldComplaints } = await sb
+        .from("submissions")
+        .select("message")
+        .eq("citizen_id", currentUser.id)
+        .eq("category", "sikayet");
+
+      const oldSet = new Set((oldComplaints || []).map(x => normalizeText(x.message)));
+      const newClean = normalizeText(message);
+      const totalDistinct = oldSet.size + (oldSet.has(newClean) ? 0 : 1);
+
+      if (totalDistinct >= 4) {
+        assignedDepartment = BASIN_YAYIN_NAME;
+        routingNote = "4 farklı konuda şikayet olduğu için yalnızca Basın Yayın'a yönlendirildi.";
+      } else if (hasDepartments) {
+        const matched = findDepartment(message, departments);
+        if (matched) {
+          assignedDepartment = matched;
+          routingNote = `Anahtar kelime eşleşmesi ile ${matched} birimine yönlendirildi.`;
+        } else {
+          assignedDepartment = BASIN_YAYIN_NAME;
+          routingNote = "Anahtar kelime eşleşmediği için Basın Yayın'a yönlendirildi.";
+        }
+      }
+    } else if (hasDepartments) {
+      const matched = findDepartment(message, departments);
+      if (matched) {
+        assignedDepartment = matched;
+        routingNote = `Anahtar kelime eşleşmesi ile ${matched} birimine yönlendirildi.`;
+      }
+    }
+
+    const { num, code } = await nextCode();
+    const autoReply = getAutoReply(category);
+
+    const { data: created, error } = await sb
+      .from("submissions")
+      .insert([{
+        ticket_number: num,
+        ticket_code: code,
+        citizen_id: currentUser.id,
+        category,
+        message,
+        assigned_department: assignedDepartment,
+        routing_note: routingNote,
+        auto_reply: autoReply,
+        status: "Açık"
+      }])
+      .select()
+      .single();
+
+    if (error) {
+      resEl.innerHTML = `<div class="alert alert-err">Gönderilemedi: ${error.message}</div>`;
+      return;
+    }
+
+    await sb.from("replies").insert([{
+      submission_id: created.id,
+      sender_name: "Sistem",
+      reply_text: autoReply
+    }]);
+
+    document.getElementById("message").value = "";
+    resEl.innerHTML = `
+      <div class="alert alert-ok">
+        <div>Kodunuz: <span class="code-badge">${code}</span></div>
+        <div style="margin-top:6px;">${autoReply}</div>
+      </div>
+    `;
+    loadMySubmissions();
+  }
+
+  async function loadMySubmissions() {
+    const el = document.getElementById("mySubmissionsList");
+    if (!currentUser) return;
+
+    const { data: subs } = await sb
+      .from("submissions")
+      .select("*")
+      .eq("citizen_id", currentUser.id)
+      .order("ticket_number", { ascending: false });
+
+    const { data: replies } = await sb
+      .from("replies")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    if (!subs || subs.length === 0) {
+      el.innerHTML = `<p class="muted">Henüz gönderilmiş bildiriminiz yok.</p>`;
+      return;
+    }
+
+    el.innerHTML = subs.map(s => {
+      const myReps = (replies || []).filter(r => r.submission_id === s.id);
+      const repHtml = myReps.map(r => `
+        <div class="reply-box"><strong>${r.sender_name}:</strong> ${r.reply_text}</div>
+      `).join("");
+
+      return `
+        <div class="item-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="code-badge">${s.ticket_code}</span>
+            <span class="badge">${s.category.toUpperCase()} — ${s.status}</span>
+          </div>
+          <p style="margin:8px 0;">${s.message}</p>
+          <div class="muted">İlgili Birim: ${s.assigned_department}</div>
+          ${repHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  init();
+</script>
+</body>
+</html>
