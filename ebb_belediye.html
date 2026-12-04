@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Şeffaf Kent — Örnek Belediye Paneli</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --primary: #0f3d6e;
+      --accent: #0d9488;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --ok: #047857;
+      --err: #b91c1c;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .topbar-title { font-size: 16px; font-weight: 700; }
+    .topbar-sub { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2, .card h3 { margin: 0 0 8px 0; font-size: 17px; }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      margin-top: 8px;
+    }
+    .btn-small {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eef2ff;
+      color: var(--primary);
+    }
+
+    .code-badge {
+      background: #ecfeff;
+      color: #0f766e;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .item-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-top: 10px;
+      background: #fafafa;
+    }
+
+    .reply-box {
+      background: #f0fdf4;
+      border-left: 3px solid var(--ok);
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .alert {
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    .alert-ok { background: #ecfdf5; color: var(--ok); border: 1px solid #a7f3d0; }
+    .alert-err { background: #fef2f2; color: var(--err); border: 1px solid #fecaca; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .hidden { display: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">Örnek Belediye — Yönetim Paneli</div>
+  <div class="topbar-sub">Basın Yayın ve Birim Yönetimi</div>
+</header>
+
+<main class="container">
+  <div class="card" id="loginCard">
+    <h2>Panel Girişi</h2>
+    <p class="muted">Basın Yayın ve Halkla İlişkiler veya açılan birim hesabı ile giriş yapın.</p>
+
+    <label class="label">Giriş Tipi</label>
+    <select id="loginType" onchange="toggleInputs()">
+      <option value="basin">Basın Yayın ve Halkla İlişkiler</option>
+      <option value="birim">Birim Kullanıcısı</option>
+    </select>
+
+    <div id="basinBox">
+      <label class="label">Birim</label>
+      <input value="Basın Yayın ve Halkla İlişkiler" disabled />
+      <label class="label">Şifre</label>
+      <input type="password" id="basinPassword" placeholder="Varsayılan şifre: 1234" />
+    </div>
+
+    <div id="birimBox" class="hidden">
+      <label class="label">Kullanıcı Adı (Birim Adı)</label>
+      <input id="birimUser" placeholder="Örn: Park ve Bahçeler" />
+      <label class="label">Şifre</label>
+      <input type="password" id="birimPassword" placeholder="Örn: 1234" />
+    </div>
+
+    <button class="btn btn-primary" onclick="loginPanel()">Giriş Yap</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <div id="panelArea" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <span class="badge">Örnek Belediye</span>
+          <strong id="activeAccountLabel" style="display:block; margin-top:6px;"></strong>
+        </div>
+        <button class="btn btn-outline btn-small" onclick="logoutPanel()">Çıkış</button>
+      </div>
+    </div>
+
+    <div id="tabKayitlar" class="card">
+      <h2>Gelen Kayıtlar</h2>
+      <button class="btn btn-outline btn-small" onclick="loadSubmissions()">Yenile</button>
+      <div id="submissionsList"></div>
+    </div>
+
+    <div id="tabBirimler" class="card hidden">
+      <h2>Birim Aç ve Anahtar Kelime Gir</h2>
+      <p class="muted">Anahtar kelimeleri virgülle ayırarak yazın (ör: park, çim, ağaç, bank).</p>
+
+      <label class="label">Birim Adı (Kullanıcı Adı)</label>
+      <input id="deptName" placeholder="Örn: Park ve Bahçeler" />
+
+      <label class="label">Birim Şifresi</label>
+      <input id="deptPass" placeholder="Örn: 1234" />
+
+      <label class="label">Anahtar Kelimeler</label>
+      <input id="deptKeywords" placeholder="Örn: park, çim, ağaç, budama, bank" />
+
+      <button class="btn btn-accent" onclick="addDepartment()">Birim Kaydet</button>
+      <div id="deptMsg"></div>
+
+      <h3 style="margin-top:20px;">Açılan Birimler</h3>
+      <div id="departmentsList"></div>
+    </div>
+
+    <div id="tabUyeler" class="card hidden">
+      <h2>Üye Olan Kişilerin Listesi</h2>
+      <button class="btn btn-outline btn-small" onclick="loadMembers()">Yenile</button>
+      <div id="membersList"></div>
+    </div>
+  </div>
+</main>
+
+<nav class="bottom-nav hidden" id="bottomNav">
+  <button class="nav-btn active" id="navKayitlar" onclick="switchTab('kayitlar')">Kayıtlar</button>
+  <button class="nav-btn" id="navBirimler" onclick="switchTab('birimler')">Birimler</button>
+  <button class="nav-btn" id="navUyeler" onclick="switchTab('uyeler')">Üyeler</button>
+</nav>
+
+<script>
+  const SUPABASE_URL = "https://ezkmimwxpgivhxuvfmcv.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_XweHBZLTmBx7HFgYnIKLRA_xh-EnyCG";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const BASIN_YAYIN_NAME = "Basın Yayın ve Halkla İlişkiler";
+  const BASIN_YAYIN_PASS = "1234";
+  let sessionUser = null;
+
+  function init() {
+    const saved = localStorage.getItem("seffaf_belediye_session");
+    if (saved) {
+      sessionUser = JSON.parse(saved);
+      showPanel();
+    }
+  }
+
+  function toggleInputs() {
+    const type = document.getElementById("loginType").value;
+    document.getElementById("basinBox").classList.toggle("hidden", type !== "basin");
+    document.getElementById("birimBox").classList.toggle("hidden", type !== "birim");
+  }
+
+  async function loginPanel() {
+    const type = document.getElementById("loginType").value;
+    const msgEl = document.getElementById("loginMsg");
+
+    if (type === "basin") {
+      const pass = document.getElementById("basinPassword").value.trim();
+      if (pass !== BASIN_YAYIN_PASS) {
+        msgEl.innerHTML = `<div class="alert alert-err">Şifre hatalı.</div>`;
+        return;
+      }
+      sessionUser = { role: "basin", name: BASIN_YAYIN_NAME };
+    } else {
+      const username = document.getElementById("birimUser").value.trim();
+      const pass = document.getElementById("birimPassword").value.trim();
+
+      const { data: dept } = await sb
+        .from("departments")
+        .select("*")
+        .ilike("name", username)
+        .eq("password", pass)
+        .maybeSingle();
+
+      if (!dept) {
+        msgEl.innerHTML = `<div class="alert alert-err">Birim kullanıcı adı veya şifresi hatalı.</div>`;
+        return;
+      }
+      sessionUser = { role: "birim", name: dept.name };
+    }
+
+    localStorage.setItem("seffaf_belediye_session", JSON.stringify(sessionUser));
+    showPanel();
+  }
+
+  function logoutPanel() {
+    sessionUser = null;
+    localStorage.removeItem("seffaf_belediye_session");
+    document.getElementById("panelArea").classList.add("hidden");
+    document.getElementById("bottomNav").classList.add("hidden");
+    document.getElementById("loginCard").classList.remove("hidden");
+  }
+
+  function showPanel() {
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("panelArea").classList.remove("hidden");
+    document.getElementById("bottomNav").classList.remove("hidden");
+    document.getElementById("activeAccountLabel").textContent = `Giriş: ${sessionUser.name}`;
+
+    const isBasin = sessionUser.role === "basin";
+    document.getElementById("navBirimler").classList.toggle("hidden", !isBasin);
+    document.getElementById("navUyeler").classList.toggle("hidden", !isBasin);
+
+    switchTab("kayitlar");
+  }
+
+  function switchTab(tab) {
+    document.getElementById("tabKayitlar").classList.toggle("hidden", tab !== "kayitlar");
+    document.getElementById("tabBirimler").classList.toggle("hidden", tab !== "birimler");
+    document.getElementById("tabUyeler").classList.toggle("hidden", tab !== "uyeler");
+
+    document.getElementById("navKayitlar").classList.toggle("active", tab === "kayitlar");
+    document.getElementById("navBirimler").classList.toggle("active", tab === "birimler");
+    document.getElementById("navUyeler").classList.toggle("active", tab === "uyeler");
+
+    if (tab === "kayitlar") loadSubmissions();
+    if (tab === "birimler") loadDepartments();
+    if (tab === "uyeler") loadMembers();
+  }
+
+  async function addDepartment() {
+    const name = document.getElementById("deptName").value.trim();
+    const password = document.getElementById("deptPass").value.trim();
+    const keywords = document.getElementById("deptKeywords").value.trim();
+    const msgEl = document.getElementById("deptMsg");
+
+    if (!name || !password) {
+      msgEl.innerHTML = `<div class="alert alert-err">Birim adı ve şifre zorunludur.</div>`;
+      return;
+    }
+
+    const { error } = await sb.from("departments").insert([{ name, password, keywords }]);
+    if (error) {
+      msgEl.innerHTML = `<div class="alert alert-err">Kayıt hatası: ${error.message}</div>`;
+      return;
+    }
+
+    document.getElementById("deptName").value = "";
+    document.getElementById("deptPass").value = "";
+    document.getElementById("deptKeywords").value = "";
+    msgEl.innerHTML = `<div class="alert alert-ok">Birim eklendi: ${name}</div>`;
+    loadDepartments();
+  }
+
+  async function loadDepartments() {
+    const el = document.getElementById("departmentsList");
+    const { data: depts } = await sb.from("departments").select("*").order("id", { ascending: true });
+
+    if (!depts || depts.length === 0) {
+      el.innerHTML = `<p class="muted">Henüz birim açılmadı. Kayıtlar Basın Yayın ve Halkla İlişkiler'e gelir.</p>`;
+      return;
+    }
+
+    el.innerHTML = depts.map(d => `
+      <div class="item-box">
+        <strong>${d.name}</strong>
+        <div class="muted">Kullanıcı Adı: ${d.name} | Şifre: ${d.password}</div>
+        <div class="muted">Anahtar Kelimeler: ${d.keywords || "-"}</div>
+      </div>
+    `).join("");
+  }
+
+  async function loadSubmissions() {
+    const el = document.getElementById("submissionsList");
+    const { data: subs } = await sb
+      .from("submissions")
+      .select("*, citizens(first_name, last_name, city, district, neighborhood)")
+      .order("ticket_number", { ascending: false });
+
+    const { data: depts } = await sb.from("departments").select("name");
+    const { data: replies } = await sb.from("replies").select("*").order("created_at", { ascending: true });
+
+    let rows = subs || [];
+    if (sessionUser.role === "birim") {
+      rows = rows.filter(r => r.assigned_department === sessionUser.name);
+    }
+
+    if (rows.length === 0) {
+      el.innerHTML = `<p class="muted">Gösterilecek kayıt bulunmuyor.</p>`;
+      return;
+    }
+
+    const allDepts = [BASIN_YAYIN_NAME, ...(depts || []).map(d => d.name)];
+
+    el.innerHTML = rows.map(s => {
+      const c = s.citizens || {};
+      const subReps = (replies || []).filter(r => r.submission_id === s.id);
+      const repHtml = subReps.map(r => `
+        <div class="reply-box"><strong>${r.sender_name}:</strong> ${r.reply_text}</div>
+      `).join("");
+
+      const routeSelect = sessionUser.role === "basin" ? `
+        <div style="margin-top:8px;">
+          <label class="label">Birim Yönlendir</label>
+          <select onchange="routeToDept('${s.id}', this.value)">
+            ${allDepts.map(opt => `<option value="${opt}" ${opt === s.assigned_department ? "selected" : ""}>${opt}</option>`).join("")}
+          </select>
+        </div>
+      ` : "";
+
+      return `
+        <div class="item-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="code-badge">${s.ticket_code}</span>
+            <span class="badge">${s.category.toUpperCase()} — ${s.assigned_department}</span>
+          </div>
+          <div class="muted" style="margin-top:6px;">
+            Üye: <strong>${c.first_name || ""} ${c.last_name || ""}</strong> (${c.city || ""} / ${c.district || ""} / ${c.neighborhood || ""})
+          </div>
+          <p style="margin:8px 0;">${s.message}</p>
+          <div class="muted">${s.routing_note || ""}</div>
+          ${routeSelect}
+          ${repHtml}
+          <div style="margin-top:8px;">
+            <input id="ans_${s.id}" placeholder="Cevap yazın..." />
+            <button class="btn btn-primary btn-small" onclick="answerSubmission('${s.id}')">Cevapla</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function routeToDept(subId, targetDept) {
+    await sb
+      .from("submissions")
+      .update({
+        assigned_department: targetDept,
+        routing_note: `${sessionUser.name} tarafından ${targetDept} birimine yönlendirildi.`
+      })
+      .eq("id", subId);
+    loadSubmissions();
+  }
+
+  async function answerSubmission(subId) {
+    const inp = document.getElementById(`ans_${subId}`);
+    const text = (inp?.value || "").trim();
+    if (!text) return;
+
+    await sb.from("replies").insert([{
+      submission_id: subId,
+      sender_name: sessionUser.name,
+      reply_text: text
+    }]);
+
+    await sb.from("submissions").update({ status: "Yanıtlandı" }).eq("id", subId);
+    inp.value = "";
+    loadSubmissions();
+  }
+
+  async function loadMembers() {
+    const el = document.getElementById("membersList");
+    const { data: members } = await sb.from("citizens").select("*").order("created_at", { ascending: false });
+
+    if (!members || members.length === 0) {
+      el.innerHTML = `<p class="muted">Henüz üye olan kişi yok.</p>`;
+      return;
+    }
+
+    el.innerHTML = members.map(m => `
+      <div class="item-box">
+        <strong>${m.first_name} ${m.last_name}</strong>
+        <div class="muted">${m.city} / ${m.district} / ${m.neighborhood}</div>
+      </div>
+    `).join("");
+  }
+
+  init();
+</script>
+</body>
+</html>
